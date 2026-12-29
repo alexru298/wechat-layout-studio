@@ -15,10 +15,12 @@ try{puppeteer=require('puppeteer')}catch{console.log('Browser regression skipped
   if(!title.includes('辞纬'))throw Error('title regression');
   const templateCount=await page.$$eval('.template-bar button',buttons=>buttons.length);
   if(templateCount!==3)throw Error('article template regression');
+  for(const selector of ['#imageTools','#applyImageEdit','#aiAssist','#longImage'])if(!await page.$(selector))throw Error(`missing workflow control: ${selector}`);
   await page.evaluate(()=>document.querySelector('.module-bar button').click());
   await page.waitForSelector('.module-row');
   const moduleCount=await page.$$eval('.module-row',rows=>rows.length);
   if(moduleCount<1)throw Error('module canvas regression');
+  if(!(await page.$$eval('.module-row button',bs=>bs.some(b=>b.textContent==='复制'))))throw Error('module copy regression');
   await page.evaluate(()=>document.querySelector('nav button').click());
   const svgButton=await page.$$('button');
   const svgIndex=await page.evaluate(()=>[...document.querySelectorAll('button')].findIndex(b=>b.textContent.includes('SVG 创作台')));
