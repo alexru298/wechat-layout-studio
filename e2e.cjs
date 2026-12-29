@@ -1,0 +1,34 @@
+const fs=require('node:fs');
+let puppeteer;
+try{puppeteer=require('puppeteer')}catch{console.log('Browser regression skipped: install puppeteer to run e2e.cjs');process.exit(0)}
+(async()=>{
+  const browser=await puppeteer.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox']});
+  console.log('browser launched');
+  const page=await browser.newPage();
+  const file='file:///'+process.cwd().replace(/\\/g,'/')+'/index.html';
+  page.setDefaultTimeout(10000);
+  await page.goto(file,{waitUntil:'domcontentloaded',timeout:15000});
+  console.log('page loaded');
+  await page.waitForSelector('#article',{timeout:10000});
+  console.log('editor mounted');
+  const title=await page.title();
+  if(!title.includes('辞纬'))throw Error('title regression');
+  const templateCount=await page.$$eval('.template-bar button',buttons=>buttons.length);
+  if(templateCount!==3)throw Error('article template regression');
+  await page.evaluate(()=>document.querySelector('.module-bar button').click());
+  await page.waitForSelector('.module-row');
+  const moduleCount=await page.$$eval('.module-row',rows=>rows.length);
+  if(moduleCount<1)throw Error('module canvas regression');
+  await page.evaluate(()=>document.querySelector('nav button').click());
+  const svgButton=await page.$$('button');
+  const svgIndex=await page.evaluate(()=>[...document.querySelectorAll('button')].findIndex(b=>b.textContent.includes('SVG 创作台')));
+  if(svgIndex<0)throw Error('SVG editor button missing');
+  await page.evaluate(i=>document.querySelectorAll('button')[i].click(),svgIndex);
+  await page.waitForSelector('#svgCode');
+  await page.$eval('#svgCode',(el)=>{el.value='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect id="box" width="50" height="50"/><circle id="dot" cx="70" cy="70" r="10"/></svg>';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  await page.waitForSelector('.layer-row');
+  const layers=await page.$$eval('.layer-row',rows=>rows.length);
+  if(layers!==2)throw Error('SVG layer regression');
+  await browser.close();
+  console.log('Browser regression passed: editor, template, modules and SVG layers');
+})().catch(async e=>{console.error(e.stack||e);process.exitCode=1});
