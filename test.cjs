@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict'),{PRESETS,validTemplate}=require('./templates.js');assert.equal(PRESETS.length,8);assert.ok(PRESETS.every(validTemplate));assert.equal(validTemplate({...PRESETS[0],accent:'url(javascript:bad)'}),false);assert.equal(validTemplate({...PRESETS[0],size:200}),false);console.log('Template validation tests passed');
