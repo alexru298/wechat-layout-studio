@@ -27,14 +27,21 @@ export default {
     if (!env.AI_API_KEY || !env.AI_BASE_URL) {
       return json({ error: { message: 'Worker is missing AI_API_KEY or AI_BASE_URL' } }, 500, cors);
     }
+    const length = Number(request.headers.get('Content-Length') || 0);
+    if (length > 120000) return json({ error: { message: 'Request is too large; shorten the article' } }, 413, cors);
     try {
       const body = await request.json();
       if (!body || !Array.isArray(body.messages)) return json({ error: { message: 'messages is required' } }, 400, cors);
+      if (JSON.stringify(body).length > 120000) return json({ error: { message: 'Request is too large; shorten the article' } }, 413, cors);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
       const upstream = await fetch(env.AI_BASE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.AI_API_KEY}` },
-        body: JSON.stringify({ ...body, model: body.model || env.AI_MODEL || 'gpt-4o-mini' })
+        body: JSON.stringify({ ...body, model: body.model || env.AI_MODEL || 'gpt-4o-mini' }),
+        signal: controller.signal
       });
+      clearTimeout(timer);
       const text = await upstream.text();
       return new Response(text, { status: upstream.status, headers: { ...cors, 'Content-Type': upstream.headers.get('Content-Type') || 'application/json' } });
     } catch (error) {

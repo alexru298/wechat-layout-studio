@@ -15,7 +15,9 @@ try{puppeteer=require('puppeteer')}catch{console.log('Browser regression skipped
   if(!title.includes('辞纬'))throw Error('title regression');
   const templateCount=await page.$$eval('.template-bar button',buttons=>buttons.length);
   if(templateCount!==3)throw Error('article template regression');
-  for(const selector of ['#imageTools','#applyImageEdit','#aiAssist','#longImage'])if(!await page.$(selector))throw Error(`missing workflow control: ${selector}`);
+  for(const selector of ['#imageTools','#imagePreview','#applyImageEdit','#aiAssist','#aiTest','#advancedToggle','#longImage'])if(!await page.$(selector))throw Error(`missing workflow control: ${selector}`);
+  await page.click('#advancedToggle');
+  if(!await page.$eval('#imageTools',el=>getComputedStyle(el).display!=='none'))throw Error('advanced mode regression');
   await page.evaluate(()=>document.querySelector('.module-bar button').click());
   await page.waitForSelector('.module-row');
   const moduleCount=await page.$$eval('.module-row',rows=>rows.length);

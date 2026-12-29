@@ -19,4 +19,5 @@
 - 不要把 `AI_API_KEY` 写进 `app.js`、HTML、README 或 GitHub Actions 日志。
 - 生产环境将 `ALLOWED_ORIGIN` 限定为实际 GitHub Pages 域名，不要使用 `*`。
 - Worker 只是代理，不会把文章保存到 KV、D1 或日志；上游模型服务仍会按其隐私政策处理请求。
+- Worker 会拒绝超过约 120 KB 的请求，并在 30 秒后中止上游请求，适合个人轻量使用。
 - 前端 API Key 输入仅用于当前浏览器会话，并不会写入草稿或 localStorage；生产使用优先走 Worker。
