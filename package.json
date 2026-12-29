@@ -1,0 +1,9 @@
+{
+  "name": "ciwei-editorial-studio",
+  "private": true,
+  "scripts": {
+    "test": "node test.cjs && node worker/test-proxy.cjs",
+    "test:browser": "node e2e.cjs"
+  },
+  "devDependencies": { "puppeteer-core": "26.3.0" }
+}

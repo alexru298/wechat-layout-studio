@@ -1,8 +1,8 @@
 const fs=require('node:fs');
-let puppeteer;
-try{puppeteer=require('puppeteer')}catch{console.log('Browser regression skipped: install puppeteer to run e2e.cjs');process.exit(0)}
+let puppeteer,browser;
+try{puppeteer=require('puppeteer')}catch{try{puppeteer=require('puppeteer-core')}catch{console.error('Install puppeteer or puppeteer-core to run browser regression');process.exit(1)}}
 (async()=>{
-  const browser=await puppeteer.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox']});
+  browser=await puppeteer.launch({headless:true,executablePath:process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'/usr/bin/chromium'),args:['--no-sandbox']});
   console.log('browser launched');
   const page=await browser.newPage();
   const file='file:///'+process.cwd().replace(/\\/g,'/')+'/index.html';
@@ -33,6 +33,27 @@ try{puppeteer=require('puppeteer')}catch{console.log('Browser regression skipped
   await page.waitForSelector('.layer-row');
   const layers=await page.$$eval('.layer-row',rows=>rows.length);
   if(layers!==2)throw Error('SVG layer regression');
+  page.on('dialog',dialog=>dialog.accept());
+  const result=await page.evaluate(async()=>{
+    const assert=(value,message)=>{if(!value)throw Error(message)};
+    draft.body='```js\nconst a=1;\n\nconst b=2;\n```\n\n- outer\n  - inner\n\n| A | B |\n| --- | --- |\n| 1 | 2 |';sync();
+    assert(document.querySelector('pre code').textContent.includes('const b=2;'),'code block blank-line regression');
+    assert(document.querySelector('ul ul'),'nested list regression');
+    assert(document.querySelector('thead'),'GFM table regression');
+    draft.body='`$x$`\n\n```tex\n$x$\n```';sync();
+    assert(!document.querySelector('#article img'),'formula inside code regression');
+    let rejected=false;try{CiweiReliability.validate({...draft,images:{bad:'x" onerror="alert(1)'}})}catch{rejected=true}assert(rejected,'unsafe imported image accepted');
+    const before=draft.body;document.querySelector('.module-bar button').click();assert(draft.body!==before,'module insertion failed');document.getElementById('undo').click();assert(draft.body===before,'module undo failed');document.getElementById('redo').click();assert(draft.body!==before,'module redo failed');
+    document.getElementById('visualText').value='可视编辑内容';document.getElementById('visualApply').click();assert(draft.body.includes('可视编辑内容'),'visual editing failed');
+    await MathJax.startup.promise;draft.body='$E=mc^2$';sync();const output=await CiweiReliability.prepare();assert(output.includes('data:image/png;base64,'),'formula publishing PNG failed');
+    document.getElementById('newDraft').click();draft.title='文章B';draft.body='文章B内容';sync();return {id:activeId};
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!window.CiweiReliability);
+  const restored=await page.evaluate(()=>{saveDraft();return {id:activeId,title:draft.title,articles:library.map(x=>({id:x.id,title:x.title}))}});
+  if(restored.id!==result.id||restored.title!=='文章B'||restored.articles.find(x=>x.id==='welcome')?.title==='文章B')throw Error('article reload identity regression');
+  await page.click('#longImage');
+  await page.waitForFunction(()=>document.getElementById('message').textContent.includes('长图已分页导出'),{timeout:20000});
   await browser.close();
-  console.log('Browser regression passed: editor, template, modules and SVG layers');
-})().catch(async e=>{console.error(e.stack||e);process.exitCode=1});
+  console.log('Browser regression passed: editor, SVG layers, GFM, import validation, undo/redo, visual blocks, PNG formulas, article reload and long image export');
+})().catch(async e=>{console.error(e.stack||e);if(browser)await browser.close();process.exitCode=1});
