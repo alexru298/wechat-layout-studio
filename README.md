@@ -2,7 +2,16 @@
 
 如果辞纬对你有帮助，欢迎通过 Ko-fi 支持项目的维护与后续开发。赞赏完全自愿，不影响免费使用。
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/C1B129279I)
+<table>
+  <tr>
+    <th>Ko-fi 赞赏</th>
+    <th>微信赞赏</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://ko-fi.com/C1B129279I"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="通过 Ko-fi 支持辞纬"></a></td>
+    <td align="center"><a href="assets/wechat-support.png"><img src="assets/wechat-support.png" width="220" alt="微信赞赏收款码，点击查看原图"></a><br>微信扫一扫 · 点击查看大图</td>
+  </tr>
+</table>
 
 ## 美文模板与模块属性
 
