@@ -2,7 +2,7 @@
 document.title='辞纬 · 公众号排版工坊';document.querySelector('header b').innerHTML='辞纬 <span>公众号排版工坊 · CIWEI</span>';
 const styles={line:'左侧标线',band:'色块标题',underline:'下划线',plain:'简洁标题',number:'编号徽章',frame:'留白框线',ribbon:'缎带标题',seal:'印章点题',double:'双线居中',capsule:'圆角胶囊',chapter:'章节大编号',bracket:'书卷括题'};
 const s=$('heading');for(const [id,label] of Object.entries(styles)){if(!['line','band','underline','plain'].includes(id)){const o=document.createElement('option');o.value=id;o.textContent=label;s.append(o)}}s.value=draft.template.heading;
-function titleHTML(text,id,c,index=1){const n=String(index).padStart(2,'0'),base=`margin:28px 0 18px;font-size:19px;line-height:1.6;color:${c};`;const t=text;
+function titleHTML(text,id,c,index=1){const n=String(index).padStart(2,'0'),base=`margin:28px 0 18px;font-size:19px;line-height:1.6;color:${c};`;const t=['number','chapter'].includes(id)?text.replace(/^\s*\d{1,2}\s*(?:[/、.．:-]|\s+-)\s*/, ''):text;
 if(id==='number')return `<h2 style="${base}"><span style="display:inline-block;padding:3px 10px;background:${c};color:white;margin-right:10px;border-radius:5px">${n}</span>${t}</h2>`;
 if(id==='frame')return `<h2 style="${base}border:1px solid ${c};padding:14px 18px;text-align:center">${t}</h2>`;
 if(id==='ribbon')return `<h2 style="${base}background:${c};padding:12px 18px;color:white;border-left:8px solid #d9caac;border-right:8px solid #d9caac">${t}</h2>`;

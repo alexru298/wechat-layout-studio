@@ -14,7 +14,7 @@ try{puppeteer=require('puppeteer')}catch{try{puppeteer=require('puppeteer-core')
   const title=await page.title();
   if(!title.includes('辞纬'))throw Error('title regression');
   const templateCount=await page.$$eval('.template-bar button',buttons=>buttons.length);
-  if(templateCount!==3)throw Error('article template regression');
+  if(templateCount!==8)throw Error('article template regression');
   for(const selector of ['#imageTools','#imagePreview','#applyImageEdit','#aiAssist','#aiTest','#advancedToggle','#longImage'])if(!await page.$(selector))throw Error(`missing workflow control: ${selector}`);
   await page.click('#advancedToggle');
   if(!await page.$eval('#imageTools',el=>getComputedStyle(el).display!=='none'))throw Error('advanced mode regression');
@@ -34,6 +34,21 @@ try{puppeteer=require('puppeteer')}catch{try{puppeteer=require('puppeteer-core')
   const layers=await page.$$eval('.layer-row',rows=>rows.length);
   if(layers!==2)throw Error('SVG layer regression');
   page.on('dialog',dialog=>dialog.accept());
+  for(let i=0;i<8;i++){
+    await page.evaluate(i=>document.querySelectorAll('.template-bar button')[i].click(),i);
+    const design=await page.evaluate(()=>({images:document.querySelectorAll('#article img').length,modules:document.querySelectorAll('#article .ciwei-module').length,missing:document.getElementById('article').textContent.includes('待插入图片')}));
+    if(!design.images||design.modules<4||design.missing)throw Error('complete design regression '+i);
+  }
+  await page.evaluate(()=>{
+    const assert=(v,s)=>{if(!v)throw Error(s)};
+    draft.body='## 01 / 标题\n\n:::card\n重点\n:::';draft.template.heading='chapter';sync();
+    assert(document.querySelector('#article h2').textContent==='01标题','duplicate heading number');
+    document.querySelector('#article .ciwei-module').click();assert(document.querySelector('.module-row.selected'),'preview navigator selection');
+    document.getElementById('propSize').value='21';document.getElementById('propPadding').value='30';document.getElementById('applyProperties').click();assert(document.querySelector('#article .ciwei-module').firstElementChild.style.fontSize==='21px','module attributes');
+    const restored=CiweiReliability.validate(JSON.parse(JSON.stringify(draft)));assert(restored.body.includes('<!--ciwei:'),'property persistence');
+    const c=document.createElement('canvas');c.width=c.height=20;draft.images={one:c.toDataURL(),two:c.toDataURL()};draft.imageMeta={};draft.body='[图片:two]';sync();document.getElementById('imageSelect').value='two';draft.title='新标题';sync();assert(document.getElementById('imageSelect').value==='two','image selection reset');
+    document.getElementById('caption').value='测试图注';document.getElementById('imageAlt').value='测试图片';document.getElementById('saveCaption').click();document.getElementById('saveCaption').click();assert((draft.body.match(/:::figure/g)||[]).length===1,'duplicate figure');assert(document.querySelector('figcaption').textContent==='测试图注','caption output');assert(document.querySelector('#article img').alt==='测试图片','alt output');assert(CiweiReliability.validate(draft).imageMeta.two.caption==='测试图注','caption restore');
+  });
   const result=await page.evaluate(async()=>{
     const assert=(value,message)=>{if(!value)throw Error(message)};
     draft.body='```js\nconst a=1;\n\nconst b=2;\n```\n\n- outer\n  - inner\n\n| A | B |\n| --- | --- |\n| 1 | 2 |';sync();
