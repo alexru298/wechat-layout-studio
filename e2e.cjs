@@ -68,6 +68,7 @@ try{puppeteer=require('puppeteer')}catch{try{puppeteer=require('puppeteer-core')
   const restored=await page.evaluate(()=>{saveDraft();return {id:activeId,title:draft.title,articles:library.map(x=>({id:x.id,title:x.title}))}});
   if(restored.id!==result.id||restored.title!=='文章B'||restored.articles.find(x=>x.id==='welcome')?.title==='文章B')throw Error('article reload identity regression');
   await page.click('#longImage');
+  await page.evaluate(async()=>{const old=draft.body;const value=CiweiAPI.buildDraft({title:'程序化测试',template:draft.template,blocks:[{type:'card',content:'可复用模块'},{type:'native',label:'红包封面'}]});if(!CiweiAPI.render(value).includes('可复用模块')||draft.body!==old)throw Error('API render isolation');CiweiAPI.apply(value);const d=await CiweiAPI.exportDelivery();if(!d.png.size||d.manifest.nativeTasks.length!==1||!d.html.includes('待补插'))throw Error('delivery regression')});
   await page.waitForFunction(()=>document.getElementById('message').textContent.includes('长图已分页导出'),{timeout:20000});
   await browser.close();
   console.log('Browser regression passed: editor, SVG layers, GFM, import validation, undo/redo, visual blocks, PNG formulas, article reload and long image export');
